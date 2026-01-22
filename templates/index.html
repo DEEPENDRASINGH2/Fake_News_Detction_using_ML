@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Fake News Detection</title>
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="container">
+    <h1>Fake News Detection System</h1>
+
+    <!-- NEWS INPUT -->
+    <form action="/predict" method="post">
+        <textarea
+            id="newsInput"
+            name="news"
+            placeholder="Paste or type news text here..."
+            required>{{ news }}</textarea>
+
+        <!-- LANGUAGE SELECT -->
+        <select id="languageSelect" class="lang-select">
+            <option value="en-US">English</option>
+            <option value="hi-IN">Hindi</option>
+            <option value="ja-JP">Japanese</option>
+            <option value="fr-FR">French</option>
+            <option value="es-ES">Spanish</option>
+        </select>
+
+        <button type="submit">Analyze News</button>
+    </form>
+
+    {% if prediction %}
+        {% if "FAKE" in prediction %}
+            <div class="result fake">🚨 {{ prediction }}</div>
+        {% else %}
+            <div class="result real">✅ {{ prediction }}</div>
+        {% endif %}
+
+        <!-- READER BOX -->
+        <div id="readerBox"></div>
+
+        <!-- READ / STOP BUTTON -->
+        <button id="voiceBtn" class="voice-btn" onclick="toggleRead()">
+            ▶️ Read News
+        </button>
+    {% endif %}
+</div>
+
+<script>
+let synth = window.speechSynthesis;
+let utterance = null;
+let isReading = false;
+
+function toggleRead() {
+    let btn = document.getElementById("voiceBtn");
+    let textarea = document.getElementById("newsInput");
+    let readerBox = document.getElementById("readerBox");
+    let lang = document.getElementById("languageSelect").value;
+
+    /* STOP MODE */
+    if (isReading) {
+        synth.cancel();
+        isReading = false;
+        btn.innerText = "▶️ Read News";
+        readerBox.style.display = "none";
+        textarea.style.display = "block";
+        return;
+    }
+
+    /* START MODE */
+    let text = textarea.value.trim();
+    if (!text) return;
+
+    synth.cancel(); // hard reset
+
+    // Word highlight (space-based)
+    let words = text.split(" ");
+    readerBox.innerHTML = words.map(w => `<span class="word">${w}</span>`).join(" ");
+
+    let spans = document.querySelectorAll(".word");
+    let index = 0;
+
+    utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = lang;
+    utterance.rate = 1;
+
+    utterance.onboundary = function (event) {
+        if (event.name === "word" && index < spans.length) {
+            spans.forEach(w => w.classList.remove("active"));
+            spans[index].classList.add("active");
+            spans[index].scrollIntoView({ behavior: "smooth", block: "center" });
+            index++;
+        }
+    };
+
+    utterance.onend = function () {
+        isReading = false;
+        btn.innerText = "▶️ Read News";
+        readerBox.style.display = "none";
+        textarea.style.display = "block";
+    };
+
+    textarea.style.display = "none";
+    readerBox.style.display = "block";
+    isReading = true;
+    btn.innerText = "⏹ Stop Reading";
+    synth.speak(utterance);
+}
+</script>
+
+</body>
+</html>
