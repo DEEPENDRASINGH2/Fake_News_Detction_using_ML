@@ -1,83 +1,66 @@
-📰 Fake News Detection Web Application
+# TruthLens AI · Fake News Detection
 
-A Machine Learning–based web application that detects whether a given news article is Fake or Real using Natural Language Processing (NLP) and presents results through an interactive Flask web interface.
+Quick Scan runs the original TF-IDF and Logistic Regression model locally.
+Its FAKE NEWS / REAL NEWS labels describe patterns learned from training data.
+They are not fact checks. Deep Verification separately analyzes the original
+article with the OpenAI Responses API, web search and a structured claim review.
+The local label never decides the web verdict.
 
-🚀 Features
-🔍 Fake vs Real news classification
-🤖 Machine Learning & NLP-based model
-🌐 Flask-powered web application
-🎤 Multilingual Text-to-Speech (English, Hindi, Japanese, etc.)
-✨ Word-by-word voice highlighting while reading
-🎨 Modern UI with background image and glassmorphism design
-🧠 Trained model and vectorizer saved using .pkl files
+## Windows PowerShell · Python 3.12
 
-🛠️ Technologies Used
-Python
-Machine Learning
-Natural Language Processing (NLP)
-Flask
-HTML, CSS, JavaScript
-SpeechSynthesis API (Browser-based TTS)
-Scikit-learn
-Pandas, NumPy
+From the project root, with the original model directory present, run
 
-📂 Project Structure
-FakeNewsApp/
-│
-├── app.py
-├── model/
-│   ├── fake_news_model.pkl
-│   └── vectorizer.pkl
-│
-├── templates/
-│   └── index.html
-│
-├── static/
-│   ├── style.css
-│   ├── script.js
-│   └── images/
-│       └── wp3396924.jpg
-│
-├── data/
-│   ├── Fake.csv
-│   └── True.csv
-│
-└── requirements.txt
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env -NoClobber
+.\.venv\Scripts\python.exe app.py
+```
 
-⚙️ How It Works
+Open http://127.0.0.1:5000/ in the browser. Python 3.11+ is required by
+scikit-learn 1.8.0. Only load trusted pickle files. Keep the original
+model/fake_news_model.pkl and model/vectorizer.pkl together.
 
-User enters or pastes news text into the web interface
-Text is transformed using a trained vectorizer
-The Machine Learning model predicts whether the news is Fake or Real
-Result is displayed on the UI
-User can listen to the news in multiple languages using Text-to-Speech
+## Optional configuration
 
-▶️ How to Run the Project
-1️⃣ Clone the repository
-git clone https://github.com/your-username/Fake-News-Detection.git
-cd Fake-News-Detection
-2️⃣ Install dependencies
-pip install -r requirements.txt
-3️⃣ Run the Flask app
-python app.py
-4️⃣ Open in browser
-http://127.0.0.1:5000/
+Set values in the private .env file or host environment and restart Flask.
+Never commit credentials.
 
-📊 Model Performance
-Accuracy: ~98%
-Trained on combined Fake and True news datasets
-Uses NLP techniques such as text vectorization
+- OPENAI_API_KEY enables billable Deep Verification. Set OPENAI_MODEL to
+  override gpt-6.3-astra with a compatible model. Your API project needs
+  model and web search access. Avoid submitting private text. Deep mode
+  sends the article to OpenAI with store=False and may send queries to search.
+- SECRET_KEY should be stable and random. Generate it with
+  `python -c "import secrets; print(secrets.token_hex(32))"`.
+- MONGODB_URI enables opt-in report storage in truthlens.reports and
+  anonymous ratings in truthlens.feedback. Reports contain full article text.
+  History shows the latest 20 per browser session. Delete all before clearing
+  cookies. Losing the session prevents access but leaves data in MongoDB.
+  For shared deployments configure database retention and access controls.
+- Set HTTPS_ONLY=1 behind HTTPS. For a private Linux preview use
+  `gunicorn --workers 1 --threads 4 --timeout 90 app:app` with a stable key.
+  Before exposing paid endpoints publicly add access control, shared quotas
+  and spending controls. In-memory throttling applies per process and remote
+  address. A reverse proxy may cause multiple visitors to share a limit.
 
-🎯 Future Improvements
-🌍 Auto language detection and translation
-📈 Confidence score visualization
-👤 User login and history tracking
-☁️ Cloud deployment (Render / Railway)
-🧠 Explainable AI (why news is fake or real)
+## Reading results
 
-👨‍💻 Author
+Deep mode works on the original text including dates and non-English scripts.
+The language menu selects analysis language and browser voice where available.
+Source links must match search tool URLs. URL matching cannot establish that a
+source is reliable or supports the model's interpretation. Read linked evidence.
+Insufficient evidence or a failed check is not proof of falsity. Use Print /
+Save PDF to export the current report through the browser.
 
-Deependra Singh
-Machine Learning Enthusiast | Python Developer
+## Tests
 
-📌 Feel free to fork, star ⭐, or contribute to this project!
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Tests exercise the bundled classifier, simulated OpenAI HTTP responses and
+in-memory MongoDB. They require no paid calls. Before release, verify a live
+search and save/delete cycle, then compare Quick Scan and Deep Verification
+on dated, independently labeled examples. Record accuracy on comparable
+labels, abstention rate, citation support, latency and cost separately.
